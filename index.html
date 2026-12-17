@@ -1,0 +1,384 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Lesto — Private Network Relay for Apple Devices</title>
+  <meta name="description" content="Self-hosted Apple Network Relay (HTTP/3 &amp; HTTP/2 MASQUE) server in pure Rust paired with native Apple NERelayManager integration. Zero VPN slot conflict, zero background drain.">
+  <meta property="og:title" content="Lesto — Private Network Relay for Apple Devices">
+  <meta property="og:description" content="Self-hosted HTTP/3 MASQUE relay in pure Rust. Native Apple Network.framework integration with automatic Wi-Fi OnDemandRules and client-side synthetic DNS.">
+  <meta property="og:type" content="website">
+  <meta property="og:url" content="https://uselesto.com">
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg">
+  <link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+  <header class="nav">
+    <div class="container nav-inner">
+      <a class="brand" href="/">
+        <img class="brand-mark" src="/favicon.svg" alt="Lesto mark">
+        <span>Lesto</span>
+      </a>
+      <nav class="nav-links" aria-label="Primary">
+        <a href="#overview">Overview</a>
+        <a href="#architecture">Architecture</a>
+        <a href="#compare">Compare</a>
+        <a href="#quickstart">Quick Start</a>
+        <a href="/privacy.html">Privacy</a>
+      </nav>
+      <a class="nav-cta" href="https://github.com/uselesto" target="_blank" rel="noopener noreferrer">GitHub</a>
+    </div>
+  </header>
+
+  <main>
+    <!-- Hero -->
+    <section class="hero" id="overview">
+      <div class="container">
+        <div class="eyebrow">Apple Network Relay &middot; RFC 9298 MASQUE</div>
+        <h1>Private access, built right into Apple.</h1>
+        <p class="hero-sub">
+          Lesto connects your iPhone, iPad, Mac, and Apple TV to your self-hosted infrastructure over HTTP/3 MASQUE&mdash;without occupying the VPN slot or running in the background.
+        </p>
+        <div class="hero-actions">
+          <a class="btn-primary" href="#quickstart">Deploy lestod</a>
+          <a class="btn-secondary" href="https://github.com/uselesto" target="_blank" rel="noopener noreferrer">View on GitHub &rsaquo;</a>
+        </div>
+
+        <div class="topology-card" aria-label="Lesto Architecture Overview">
+          <div class="topology-status">
+            <span class="status-dot" aria-hidden="true"></span>
+            <span>Direct on trusted Wi-Fi &middot; Relayed automatically away from home</span>
+          </div>
+          <div class="topology-grid">
+            <div class="node-box">
+              <div class="node-label">Apple Devices</div>
+              <div class="node-title">Network.framework</div>
+              <div class="node-meta">iOS 17+, macOS 14+, tvOS 17+, visionOS 1+ &middot; NERelayManager &middot; Synthetic DNS</div>
+            </div>
+            <div class="link-arrow" aria-hidden="true">
+              <span>H3 QUIC / H2</span>
+              <div class="link-line"></div>
+              <span>mTLS &middot; :8443</span>
+            </div>
+            <div class="node-box node-core">
+              <div class="node-label">Self-Hosted Edge</div>
+              <div class="node-title">lestod (Pure Rust)</div>
+              <div class="node-meta">Single static binary &middot; In-memory revocation &middot; Allowlist RBAC &amp; SSRF guard</div>
+            </div>
+            <div class="link-arrow" aria-hidden="true">
+              <span>Local DNS</span>
+              <div class="link-line"></div>
+              <span>LAN Direct</span>
+            </div>
+            <div class="node-box">
+              <div class="node-label">Private Infrastructure</div>
+              <div class="node-title">Your Services</div>
+              <div class="node-meta">NAS, Jellyfin, SSH, Git, internal dashboards &middot; Never exposed to public DNS</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Keynote Metrics -->
+    <section class="section-dark">
+      <div class="container">
+        <div class="section-header">
+          <div class="section-kicker">Native by Design</div>
+          <h2>Zero VPN slot conflict.<br>Zero background drain.</h2>
+          <p>
+            Unlike packet-tunnel clients that take over the single system VPN slot and stay resident in memory, Lesto configures Apple&rsquo;s native Network Relay stack and gets out of your way.
+          </p>
+        </div>
+
+        <div class="stats-grid">
+          <div class="stat-card">
+            <div class="stat-num">0</div>
+            <div class="stat-title">Background App Processes</div>
+            <p class="stat-desc">
+              Once saved via <code>NERelayManager</code>, your connections are handled entirely inside Apple&rsquo;s OS network stack. Force-quit the app anytime; access keeps working seamlessly.
+            </p>
+          </div>
+          <div class="stat-card">
+            <div class="stat-num">1</div>
+            <div class="stat-title">Single Edge Port (:8443)</div>
+            <p class="stat-desc">
+              Serves HTTP/3 QUIC (<code>CONNECT</code> &amp; RFC 9298 <code>CONNECT-UDP</code>) and HTTP/2 fallback on one port. Client-side synthetic DNS eliminates external DoT or CoreDNS servers.
+            </p>
+          </div>
+          <div class="stat-card">
+            <div class="stat-num">&lt;1s</div>
+            <div class="stat-title">Live Device Revocation</div>
+            <p class="stat-desc">
+              Per-device TLS 1.3 mTLS certificates with 0-RTT and session tickets disabled. Revoking a lost device updates the in-memory verifier immediately with zero server restarts.
+            </p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Bento Grid Features -->
+    <section class="section-subtle" id="architecture">
+      <div class="container">
+        <div class="section-header">
+          <div class="section-kicker">Engineered End to End</div>
+          <h2>Everything a private relay needs.<br>Nothing it doesn&rsquo;t.</h2>
+          <p>
+            Built from production lessons learned running HTTP/3 MASQUE on real routers, cellular IPv6 networks, and high-bitrate 4K media streams.
+          </p>
+        </div>
+
+        <div class="bento-grid">
+          <article class="bento-card bento-span-7">
+            <div>
+              <div class="bento-icon" aria-hidden="true">
+                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M12 2L2 7l10 5 10-5-10-5z"/>
+                  <path d="M2 17l10 5 10-5"/>
+                  <path d="M2 12l10 5 10-5"/>
+                </svg>
+              </div>
+              <h3>Unlocks what profiles can&rsquo;t.</h3>
+              <p>
+                Apple&rsquo;s legacy <code>.mobileconfig</code> and iOS 27 declarative relay schemas do not expose <code>OnDemandRules</code> or synthetic DNS prefixes. Pairing <code>lestod</code> with the native Lesto client unlocks automatic local Wi-Fi bypass and zero-DNS private hostname routing.
+              </p>
+            </div>
+            <div class="pill-list">
+              <span class="pill">NERelayManager.onDemandRules</span>
+              <span class="pill">syntheticDNSAnswerIPv4Prefix</span>
+              <span class="pill">matchFQDNs (iOS 18.4+)</span>
+              <span class="pill">isUIToggleEnabled (iOS 26+)</span>
+            </div>
+          </article>
+
+          <article class="bento-card bento-dark bento-span-5">
+            <div>
+              <div class="bento-icon" aria-hidden="true">
+                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <rect x="4" y="4" width="16" height="16" rx="2"/>
+                  <rect x="9" y="9" width="6" height="6"/>
+                  <line x1="9" y1="1" x2="9" y2="4"/>
+                  <line x1="15" y1="1" x2="15" y2="4"/>
+                  <line x1="9" y1="20" x2="9" y2="23"/>
+                  <line x1="15" y1="20" x2="15" y2="23"/>
+                </svg>
+              </div>
+              <h3>Pure Rust.<br>Single static binary.</h3>
+              <p>
+                Powered by <code>quinn</code>, <code>h3</code>, <code>hyper</code>, and <code>rustls</code> with zero C, BoringSSL, or Envoy dependencies. Deploys cleanly on OpenWrt routers, Raspberry Pi, NAS, and Linux servers.
+              </p>
+            </div>
+            <div class="pill-list">
+              <span class="pill">x86_64-musl</span>
+              <span class="pill">aarch64-musl</span>
+              <span class="pill">Apache-2.0</span>
+            </div>
+          </article>
+
+          <article class="bento-card bento-span-5">
+            <div>
+              <div class="bento-icon" aria-hidden="true">
+                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
+                  <path d="M9 12l2 2 4-4"/>
+                </svg>
+              </div>
+              <h3>Four layers of zero-trust defense.</h3>
+              <p>
+                Mandatory TLS 1.3 client certificates signed by your built-in Device CA, instant serial revocation, constant-time bearer token header checks, and deny-by-default destination allowlists with upstream SSRF blocking.
+              </p>
+            </div>
+            <div class="pill-list">
+              <span class="pill">TLS 1.3 mTLS</span>
+              <span class="pill">No 0-RTT</span>
+              <span class="pill">Allowlist RBAC</span>
+              <span class="pill">SSRF Guard</span>
+            </div>
+          </article>
+
+          <article class="bento-card bento-span-7">
+            <div>
+              <div class="bento-icon" aria-hidden="true">
+                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/>
+                </svg>
+              </div>
+              <h3>Tuned for real-world routers &amp; 4K streaming.</h3>
+              <p>
+                Tokio&rsquo;s nanosecond <code>CLOCK_MONOTONIC</code> timers avoid the 10ms QUIC pacing collapse seen on <code>CONFIG_HZ=100</code> router kernels. UDP GSO defaults to off for PPPoE MTU 1492 safety, paired with 4&nbsp;MiB stream / 16&nbsp;MiB connection windows and HTTP/2 keepalives for cellular NATs.
+              </p>
+            </div>
+            <div class="pill-list">
+              <span class="pill">PPPoE MTU 1492 Safe</span>
+              <span class="pill">4 MiB / 16 MiB Windows</span>
+              <span class="pill">IPv4/IPv6 Fallback Dial</span>
+            </div>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- Comparison Matrix -->
+    <section class="section-light" id="compare">
+      <div class="container">
+        <div class="section-header">
+          <div class="section-kicker">Why Lesto</div>
+          <h2>Compare the architecture.</h2>
+          <p>
+            Designed specifically around Apple&rsquo;s modern Network Extension capabilities from iOS 17 through iOS 27.
+          </p>
+        </div>
+
+        <div class="compare-wrap">
+          <table class="compare-table">
+            <thead>
+              <tr>
+                <th>Capability</th>
+                <th class="col-lesto">Lesto (lestod + Native App)</th>
+                <th>.mobileconfig / DDM Profile</th>
+                <th>Packet-Tunnel VPN Client</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td>Coexists with active VPN / Proxy</td>
+                <td class="col-lesto"><span class="check">&#10003; Yes</span> (does not use VPN slot)</td>
+                <td><span class="check">&#10003; Yes</span></td>
+                <td class="muted">No (exclusive system VPN slot)</td>
+              </tr>
+              <tr>
+                <td>Background app process required</td>
+                <td class="col-lesto"><span class="check">&#10003; None</span> (OS-native stack)</td>
+                <td><span class="check">&#10003; None</span></td>
+                <td class="muted">Always-on extension process</td>
+              </tr>
+              <tr>
+                <td>Auto-bypass on trusted Wi-Fi (<code>OnDemandRules</code>)</td>
+                <td class="col-lesto"><span class="check">&#10003; Native</span> (true LAN direct)</td>
+                <td class="muted">Not supported by Apple schema</td>
+                <td><span class="check">&#10003; Supported</span></td>
+              </tr>
+              <tr>
+                <td>Private hostnames without public DNS or DoT server</td>
+                <td class="col-lesto"><span class="check">&#10003; Built-in</span> (client synthetic DNS)</td>
+                <td class="muted">Requires external DoT / wildcard DNS</td>
+                <td><span class="check">&#10003; Supported</span></td>
+              </tr>
+              <tr>
+                <td>iOS 27 Forward Compatibility</td>
+                <td class="col-lesto"><span class="check">&#10003; Full</span> (<code>NERelayManager</code>)</td>
+                <td class="muted"><code>.mobileconfig</code> deprecated in iOS 27</td>
+                <td><span class="check">&#10003; Supported</span></td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- Quick Start -->
+    <section class="section-subtle" id="quickstart">
+      <div class="container">
+        <div class="section-header">
+          <div class="section-kicker">Open-Core &amp; Self-Hosted</div>
+          <h2>Up and running in three commands.</h2>
+          <p>
+            The <code>lestod</code> MASQUE server and pairing protocol are open source under the Apache-2.0 license&mdash;free forever for self-hosting.
+          </p>
+        </div>
+
+        <div class="terminal-card">
+          <div class="terminal-bar">
+            <div class="terminal-dots" aria-hidden="true">
+              <span></span><span></span><span></span>
+            </div>
+            <div class="terminal-title">lestod &mdash; self-hosted quick start</div>
+            <button class="copy-btn" type="button" id="copy-cli">Copy</button>
+          </div>
+          <pre class="terminal-body" id="cli-snippet"><span class="t-comment"># 1. Initialize Device CA, configuration, and allowlist</span>
+<span class="t-cmd">lestod</span> init <span class="t-flag">--dir</span> ./data <span class="t-flag">--hostname</span> relay.example.com <span class="t-flag">--allow-domain</span> home.example.com
+
+<span class="t-comment"># 2. Issue a per-device mTLS identity &amp; pairing bundle</span>
+<span class="t-cmd">lestod</span> device issue <span class="t-flag">--config</span> ./data/config.toml <span class="t-flag">--name</span> iphone
+
+<span class="t-comment"># 3. Launch dual-stack HTTP/3 + HTTP/2 MASQUE relay on :8443</span>
+<span class="t-cmd">lestod</span> serve <span class="t-flag">--config</span> ./data/config.toml</pre>
+        </div>
+
+        <p class="platforms-note">
+          Native client coming soon for <strong>iOS 17+</strong>, <strong>iPadOS 17+</strong>, <strong>macOS 14+</strong>, <strong>tvOS 17+</strong>, and <strong>visionOS 1+</strong>.
+        </p>
+      </div>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <div class="container">
+      <div class="footer-top">
+        <div class="footer-brand">
+          <a class="brand" href="/">
+            <img class="brand-mark" src="/favicon.svg" alt="Lesto mark">
+            <span>Lesto</span>
+          </a>
+          <p>
+            Self-hosted Apple Network Relay (HTTP/3 &amp; HTTP/2 MASQUE) server and native Apple client for private infrastructure.
+          </p>
+        </div>
+
+        <div class="footer-cols">
+          <div class="footer-col">
+            <h4>Product</h4>
+            <ul>
+              <li><a href="#overview">Overview</a></li>
+              <li><a href="#architecture">Architecture</a></li>
+              <li><a href="#compare">Compare</a></li>
+              <li><a href="#quickstart">Quick Start</a></li>
+            </ul>
+          </div>
+          <div class="footer-col">
+            <h4>Developers</h4>
+            <ul>
+              <li><a href="https://github.com/uselesto" target="_blank" rel="noopener noreferrer">GitHub Organization</a></li>
+              <li><a href="https://github.com/uselesto" target="_blank" rel="noopener noreferrer">Apache-2.0 License</a></li>
+              <li><a href="mailto:support@uselesto.com">support@uselesto.com</a></li>
+            </ul>
+          </div>
+          <div class="footer-col">
+            <h4>Legal</h4>
+            <ul>
+              <li><a href="/privacy.html">Privacy Policy</a></li>
+              <li><a href="mailto:hello@uselesto.com">Contact</a></li>
+            </ul>
+          </div>
+        </div>
+      </div>
+
+      <div class="footer-legal">
+        <p>
+          <strong>Copyright &copy; 2026 Beijing Nightsnack Network Technology Co., Ltd. (北京霄晔网络科技有限公司).</strong> All rights reserved.
+        </p>
+        <p>
+          Apple, iPhone, iPad, Mac, Apple TV, iOS, macOS, tvOS, and visionOS are trademarks of Apple Inc., registered in the U.S. and other countries. Lesto is an independent software product and is not affiliated with, sponsored by, or endorsed by Apple Inc.
+        </p>
+      </div>
+    </div>
+  </footer>
+
+  <script>
+    (function () {
+      var btn = document.getElementById("copy-cli");
+      var pre = document.getElementById("cli-snippet");
+      if (!btn || !pre) return;
+      btn.addEventListener("click", function () {
+        var text = pre.innerText;
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(text).then(function () {
+            btn.textContent = "Copied";
+            setTimeout(function () { btn.textContent = "Copy"; }, 1800);
+          });
+        }
+      });
+    })();
+  </script>
+</body>
+</html>
