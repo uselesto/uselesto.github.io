@@ -1,8 +1,9 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" dir="ltr">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="color-scheme" content="light dark">
   <title>Lesto — Private Network Relay for Apple Devices</title>
   <meta name="description" content="Self-hosted Apple Network Relay (HTTP/3 &amp; HTTP/2 MASQUE) server in pure Rust paired with native Apple NERelayManager integration. Zero VPN slot conflict, zero background drain.">
   <meta property="og:title" content="Lesto — Private Network Relay for Apple Devices">
@@ -10,6 +11,16 @@
   <meta property="og:type" content="website">
   <meta property="og:url" content="https://uselesto.com">
   <link rel="icon" type="image/svg+xml" href="/favicon.svg">
+  <script>
+    (function () {
+      try {
+        var p = localStorage.getItem("lesto_theme") || "system";
+        var d = p === "dark" || (p !== "light" && window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches);
+        document.documentElement.setAttribute("data-theme", d ? "dark" : "light");
+        document.documentElement.setAttribute("data-theme-pref", p);
+      } catch (_) {}
+    })();
+  </script>
   <link rel="stylesheet" href="/styles.css">
 </head>
 <body data-page="home">
@@ -27,10 +38,48 @@
         <a href="/privacy.html" data-i18n="nav.privacy">Privacy</a>
       </nav>
       <div class="nav-actions">
-        <div class="lang-switch" role="group" aria-label="Language">
-          <button type="button" class="lang-btn active" data-set-lang="en" aria-pressed="true">EN</button>
-          <button type="button" class="lang-btn" data-set-lang="zh-CN" aria-pressed="false">中文</button>
+        <div class="theme-switch" role="group" data-i18n-title="theme.label" aria-label="Theme">
+          <button type="button" class="theme-btn" data-set-theme="light" data-i18n-title="theme.light" title="Light Mode" aria-label="Light Mode" aria-pressed="false">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <circle cx="12" cy="12" r="4"/>
+              <line x1="12" y1="2" x2="12" y2="4"/>
+              <line x1="12" y1="20" x2="12" y2="22"/>
+              <line x1="4.93" y1="4.93" x2="6.34" y2="6.34"/>
+              <line x1="17.66" y1="17.66" x2="19.07" y2="19.07"/>
+              <line x1="2" y1="12" x2="4" y2="12"/>
+              <line x1="20" y1="12" x2="22" y2="12"/>
+              <line x1="6.34" y1="17.66" x2="4.93" y2="19.07"/>
+              <line x1="19.07" y1="4.93" x2="17.66" y2="6.34"/>
+            </svg>
+          </button>
+          <button type="button" class="theme-btn active" data-set-theme="system" data-i18n-title="theme.system" title="Follow System Theme" aria-label="Follow System Theme" aria-pressed="true">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <circle cx="12" cy="12" r="9"/>
+              <path d="M12 3a9 9 0 0 1 0 18z" fill="currentColor" stroke="none"/>
+            </svg>
+          </button>
+          <button type="button" class="theme-btn" data-set-theme="dark" data-i18n-title="theme.dark" title="Dark Mode" aria-label="Dark Mode" aria-pressed="false">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/>
+            </svg>
+          </button>
         </div>
+
+        <div class="lang-picker">
+          <button type="button" class="lang-trigger" aria-haspopup="listbox" aria-expanded="false" data-i18n-title="lang.label" title="Choose Language" aria-label="Choose Language">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <circle cx="12" cy="12" r="10"/>
+              <line x1="2" y1="12" x2="22" y2="12"/>
+              <path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/>
+            </svg>
+            <span data-lang-short>EN</span>
+            <svg class="chevron" width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <polyline points="6 9 12 15 18 9"/>
+            </svg>
+          </button>
+          <div class="lang-menu" role="listbox" data-lang-menu></div>
+        </div>
+
         <a class="nav-cta" href="https://github.com/uselesto" target="_blank" rel="noopener noreferrer" data-i18n="nav.github">GitHub</a>
       </div>
     </div>
@@ -364,10 +413,48 @@
           <p data-i18n="footer.copyright" data-i18n-html>
             <strong>Copyright &copy; 2026 Beijing Nightsnack Network Technology Co., Ltd. (北京霄晔网络科技有限公司).</strong> All rights reserved.
           </p>
-          <div class="footer-lang" aria-label="Language">
-            <button type="button" class="footer-lang-btn active" data-set-lang="en" aria-pressed="true">English</button>
-            <span class="footer-lang-sep" aria-hidden="true">|</span>
-            <button type="button" class="footer-lang-btn" data-set-lang="zh-CN" aria-pressed="false">简体中文</button>
+          <div class="footer-controls">
+            <div class="theme-switch" role="group" data-i18n-title="theme.label" aria-label="Theme">
+              <button type="button" class="theme-btn" data-set-theme="light" data-i18n-title="theme.light" title="Light Mode" aria-label="Light Mode" aria-pressed="false">
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <circle cx="12" cy="12" r="4"/>
+                  <line x1="12" y1="2" x2="12" y2="4"/>
+                  <line x1="12" y1="20" x2="12" y2="22"/>
+                  <line x1="4.93" y1="4.93" x2="6.34" y2="6.34"/>
+                  <line x1="17.66" y1="17.66" x2="19.07" y2="19.07"/>
+                  <line x1="2" y1="12" x2="4" y2="12"/>
+                  <line x1="20" y1="12" x2="22" y2="12"/>
+                  <line x1="6.34" y1="17.66" x2="4.93" y2="19.07"/>
+                  <line x1="19.07" y1="4.93" x2="17.66" y2="6.34"/>
+                </svg>
+              </button>
+              <button type="button" class="theme-btn active" data-set-theme="system" data-i18n-title="theme.system" title="Follow System Theme" aria-label="Follow System Theme" aria-pressed="true">
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <circle cx="12" cy="12" r="9"/>
+                  <path d="M12 3a9 9 0 0 1 0 18z" fill="currentColor" stroke="none"/>
+                </svg>
+              </button>
+              <button type="button" class="theme-btn" data-set-theme="dark" data-i18n-title="theme.dark" title="Dark Mode" aria-label="Dark Mode" aria-pressed="false">
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/>
+                </svg>
+              </button>
+            </div>
+
+            <div class="lang-picker lang-picker-up">
+              <button type="button" class="lang-trigger" aria-haspopup="listbox" aria-expanded="false" data-i18n-title="lang.label" title="Choose Language" aria-label="Choose Language">
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <circle cx="12" cy="12" r="10"/>
+                  <line x1="2" y1="12" x2="22" y2="12"/>
+                  <path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/>
+                </svg>
+                <span data-lang-current>English</span>
+                <svg class="chevron" width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <polyline points="6 9 12 15 18 9"/>
+                </svg>
+              </button>
+              <div class="lang-menu" role="listbox" data-lang-menu></div>
+            </div>
           </div>
         </div>
         <p data-i18n="footer.trademark">
