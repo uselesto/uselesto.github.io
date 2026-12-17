@@ -131,7 +131,7 @@
 
   function fetchLocale(code) {
     if (cache[code]) return Promise.resolve(cache[code]);
-    return fetch("/locales/" + code + ".json", { cache: "default" })
+    return fetch("/locales/" + code + ".json?v=3", { cache: "default" })
       .then(function (res) {
         if (!res.ok) throw new Error("HTTP " + res.status);
         return res.json();
